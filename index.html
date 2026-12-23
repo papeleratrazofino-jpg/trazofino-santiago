@@ -19,4 +19,39 @@
   };
 })();
 </script>
+  <script>
+(function(){
+  const decoder = new TextDecoder("utf-8",{fatal:true});
+  const encoder = new TextEncoder();
+  const legacy = new TextDecoder("windows-1252");
+  const map = new Map();
+  for(let i=0;i<256;i++){
+    map.set(legacy.decode(Uint8Array.of(i)),i);
+  }
+  function fix(s){
+    if(!/[\u00C2\u00C3\u00E2\u00F0]/.test(s)) return s;
+    try{
+      const bytes = [];
+      for(const c of s){
+        if(map.has(c)) bytes.push(map.get(c));
+        else if(c.charCodeAt(0)<256) bytes.push(c.charCodeAt(0));
+        else bytes.push(...encoder.encode(c));
+      }
+      return decoder.decode(Uint8Array.from(bytes));
+    }catch(e){return s;}
+  }
+  const walker = document.createTreeWalker(
+    document.body,NodeFilter.SHOW_TEXT
+  );
+  while(walker.nextNode()){
+    const n = walker.currentNode;
+    if(!n.parentElement.closest("script,style")){
+      n.nodeValue = fix(n.nodeValue);
+    }
+  }
+  const stars = document.querySelector(".google span");
+  if(stars) stars.textContent = "\u2605".repeat(5);
+  document.title = fix(document.title);
+})();
+</script>
 </body></html>
